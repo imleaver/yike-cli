@@ -15,6 +15,7 @@ got="$("$B" selftest)"
 [ "$got" = "$want" ] && echo "ok   primitives" || { echo "FAIL primitives"; echo "$got"; bad=1; }
 code() { exp=$1; shift; "$B" "$@" >/dev/null 2>&1; r=$?; [ $r = "$exp" ] && echo "ok   exit $exp: $*" || { echo "FAIL exit $r, wanted $exp: $*"; bad=1; }; }
 code 0 --help
+code 0 --version
 code 2
 code 2 nonsense
 code 2 list --bogus

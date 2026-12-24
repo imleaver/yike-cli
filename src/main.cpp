@@ -2,6 +2,11 @@
 #include <set>
 
 #include "api.hpp"
+#ifdef _WIN32
+#include <io.h>
+#endif
+
+static const char* VERSION = "0.1.0";
 
 static const char* HELP = R"(yike - command line client for 一刻相册 (photo.baidu.com)
 
@@ -42,6 +47,7 @@ Albums (A is an album id or exact title)
 
 Output: a table on a terminal, JSON when piped. Force with --json or --text.
         --raw returns the server's own records.
+        --version prints the version.
 Exit codes: 0 ok, 1 failed, 2 bad usage, 3 login needed, 4 some items failed.
 Session file: $YIKE_HOME or ~/.config/yike
 )";
@@ -54,7 +60,7 @@ struct Args {
 };
 
 static Args parseArgs(int argc, char** argv) {
-    static const std::set<std::string> flags = {"json", "text", "raw", "yes", "no-open", "cookie-stdin", "help"},
+    static const std::set<std::string> flags = {"json", "text", "raw", "yes", "no-open", "cookie-stdin", "help", "version"},
                                        valued = {"limit", "type", "from", "to", "thumbs", "person", "tag", "album", "out"};
     Args a;
     bool rest = false;
@@ -99,6 +105,9 @@ static void needYes(const Args& a, const std::string& what) {
 static std::string safeName(std::string n) {
     n = fs::path(n).filename().string();
     for (char& c : n) if ((unsigned char)c < 32 || c == '/' || c == '\\' || c == 127) c = '_';
+#ifdef _WIN32
+    for (char& c : n) if (strchr(":*?\"<>|", c)) c = '_';
+#endif
     while (!n.empty() && n[0] == '.') n.erase(0, 1);
     return n.substr(0, 200);
 }
@@ -399,11 +408,22 @@ static int run(const Args& a, const fs::path& home) {
 
 int main(int argc, char** argv) {
     textMode = isatty(1);
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);
+    _setmode(1, _O_BINARY);  // the same bytes on every platform
+#endif
     try {
         Args a = parseArgs(argc, argv);
         if (a.has("json") || a.has("raw")) textMode = false;
         else if (a.has("text")) textMode = true;
+        if (a.has("version")) { std::cout << "yike " << VERSION << "\n"; return OK; }
         if (a.has("help") || a.pos.empty() || a.pos[0] == "help") { std::cout << HELP; return a.pos.empty() && !a.has("help") ? USAGE : OK; }
+        if (a.pos[0] == "selftest" && a.pos.size() == 2 && a.pos[1] == "network") {  // HTTPS works, no login needed
+            Http h{fs::path()};
+            long status = h.get("https://photo.baidu.com/").status;
+            std::cout << "HTTP " << status << "\n";
+            return status ? OK : FAIL;
+        }
         if (a.pos[0] == "selftest") {  // used by tests/offline.sh
             std::string f(1000000, 'a');
             std::cout << Md5::of("") << "\n" << Md5::of("abc") << "\n" << Md5::of(f) << "\n" << base64("hello") << "\n"
@@ -412,6 +432,9 @@ int main(int argc, char** argv) {
             return OK;
         }
         const char *h = getenv("YIKE_HOME"), *u = getenv("HOME");
+#ifdef _WIN32
+        if (!u) u = getenv("USERPROFILE");
+#endif
         if (!h && !u) throw Error(FAIL, "HOME is not set");
         return run(a, h ? fs::path(h) : fs::path(u) / ".config" / "yike");
     } catch (const Error& e) {

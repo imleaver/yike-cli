@@ -8,6 +8,9 @@
 #include <thread>
 
 #include "http.hpp"
+#ifdef _WIN32
+#include <shellapi.h>
+#endif
 
 using json = nlohmann::ordered_json;
 
@@ -130,12 +133,16 @@ public:
         http.download(pass + "/v2/api/qrcode?sign=" + sign + "&lp=pc&qrloginfrom=pc", png);
         std::cerr << "Scan this QR code with the 一刻相册 or 百度 app, then confirm on the phone:\n  " << png.string() << "\n";
         if (openViewer) {
+#ifdef _WIN32
+            ShellExecuteW(nullptr, L"open", png.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#else
 #ifdef __APPLE__
             const char* opener = "open";
 #else
             const char* opener = "xdg-open";
 #endif
             if (fork() == 0) { execlp(opener, opener, png.c_str(), (char*)nullptr); _exit(127); }
+#endif
         }
         bool scanned = false;
         for (time_t end = time(nullptr) + 180; time(nullptr) < end;) {
@@ -258,7 +265,7 @@ public:
         }
         const std::string md5 = whole.hex(), path = cleanName(file.filename().string());
         struct stat st{};
-        stat(file.c_str(), &st);
+        stat(file.string().c_str(), &st);
         const long long now = time(nullptr);
         const uint64_t off = proofOffset(uk(), md5, now, size);
         const Params base = {{"isdir", "0"}, {"rtype", "1"}, {"ctype", "11"}, {"path", path}, {"size", std::to_string(size)}, {"content-md5", md5}};

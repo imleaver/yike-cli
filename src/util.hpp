@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstring>
@@ -100,7 +101,11 @@ inline std::string base64(std::string_view s) {
 inline std::string localTime(long long t) {
     time_t x = t;
     tm b{};
-    localtime_r(&x, &b);
+#ifdef _WIN32
+    if (localtime_s(&b, &x)) return "";
+#else
+    if (!localtime_r(&x, &b)) return "";
+#endif
     char s[32];
     strftime(s, sizeof s, "%Y-%m-%d %H:%M:%S", &b);
     return s;

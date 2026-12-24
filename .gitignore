@@ -2,3 +2,5 @@ build/
 .DS_Store
 *.cookies
 login-qr.png
+deps/
+pkg/

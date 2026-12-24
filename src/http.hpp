@@ -5,6 +5,7 @@
 #include <unistd.h>
 
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -12,6 +13,10 @@
 #include <vector>
 
 #include "util.hpp"
+
+#ifndef O_BINARY
+#define O_BINARY 0
+#endif
 
 namespace fs = std::filesystem;
 using Params = std::vector<std::pair<std::string, std::string>>;
@@ -35,6 +40,22 @@ class Http {
         return n;
     }
 
+    // The Linux release is one static binary, and distributions keep their CA certificates in different places.
+    static const char* caFile() {
+#ifdef YIKE_FIND_CA
+        static const char* found = [] () -> const char* {
+            if (const char* e = getenv("SSL_CERT_FILE")) return e;
+            for (const char* p : {"/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt",
+                                  "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem", "/etc/ssl/ca-bundle.pem", "/etc/ssl/cert.pem"})
+                if (access(p, R_OK) == 0) return p;
+            return nullptr;
+        }();
+        return found;
+#else
+        return nullptr;
+#endif
+    }
+
     void reset() {
         curl_easy_reset(c_);  // keeps cookies and connections
         set(CURLOPT_COOKIEFILE, "");  // reset drops this, and without it libcurl ignores Set-Cookie
@@ -48,6 +69,7 @@ class Http {
         set(CURLOPT_LOW_SPEED_LIMIT, 1L);
         set(CURLOPT_LOW_SPEED_TIME, 90L);
         set(CURLOPT_NOSIGNAL, 1L);
+        if (caFile()) set(CURLOPT_CAINFO, caFile());
     }
     template <class T> void set(CURLoption o, T v) { curl_easy_setopt(c_, o, v); }
 
@@ -101,9 +123,9 @@ public:
         std::string now = dump();
         if (now == loaded_) return;
         fs::create_directories(jar_.parent_path());
-        chmod(jar_.parent_path().c_str(), 0700);
+        fs::permissions(jar_.parent_path(), fs::perms::owner_all);
         std::string tmp = jar_.string() + "." + std::to_string(getpid());
-        int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
+        int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_BINARY, 0600);
         if (fd < 0 || write(fd, now.data(), now.size()) != (ssize_t)now.size()) throw Error(FAIL, "cannot write " + tmp);
         close(fd);
         fs::rename(tmp, jar_);
@@ -174,7 +196,7 @@ public:
     Response download(const std::string& url, const fs::path& to) {
         reset();
         Response r;
-        FILE* f = fopen(to.c_str(), "wb");
+        FILE* f = fopen(to.string().c_str(), "wb");
         if (!f) throw Error(FAIL, "cannot write " + to.string());
         set(CURLOPT_URL, url.c_str());
         set(CURLOPT_ACCEPT_ENCODING, nullptr);

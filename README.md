@@ -5,16 +5,35 @@ A C++ command line client for 一刻相册 (photo.baidu.com), built to be driven
 It uses the same private web API as the site. Baidu does not document it, so a site update can break commands.
 This is an unofficial project, not affiliated with or endorsed by Baidu.
 
-## Build and install
+## Install
 
-Needs a C++20 compiler and libcurl (both ship with Xcode's tools on macOS).
+macOS or Linux, into `~/.local/bin`:
 
-```bash
+```sh
+curl -fsSL https://github.com/imleaver/yike-cli/releases/latest/download/install.sh | sh
+```
+
+Windows, in PowerShell:
+
+```powershell
+irm https://github.com/imleaver/yike-cli/releases/latest/download/install.ps1 | iex
+```
+
+Or pick a file from the [releases page](https://github.com/imleaver/yike-cli/releases/latest). There are builds for
+macOS 13+ (Apple silicon and Intel), Linux (x86_64 and arm64, any distribution) and Windows 10 1903+ (x86_64).
+They are not code-signed, so macOS or Windows may warn about a file downloaded in a browser.
+
+### Build from source
+
+Needs a C++20 compiler and libcurl 7.85 or later. On macOS both come with Xcode's tools.
+
+```sh
 make test
 make install
 ```
 
-`make install` puts `yike` in `~/.local/bin`; use `PREFIX=/somewhere` for another place.
+`make install` puts `yike` in `~/.local/bin`; use `PREFIX=/somewhere` for another place. `packaging/` has the scripts
+behind the release builds.
 
 ## Log in
 
@@ -23,7 +42,8 @@ make install
 If Baidu asks for extra verification, `yike login --cookie-stdin` accepts the `Cookie` request header of a signed-in
 photo.baidu.com tab on stdin.
 
-The session is stored in `~/.config/yike/session.cookies`, readable only by you. **It gives access to your Baidu
+The session is stored in `~/.config/yike/session.cookies`, readable only by you (on Windows, under
+your user folder with its normal permissions). **It gives access to your Baidu
 account, so treat it like a password.** `yike logout` deletes the local copy.
 
 ## Commands
