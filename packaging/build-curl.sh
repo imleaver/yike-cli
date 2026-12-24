@@ -12,9 +12,9 @@ tar xf curl.tar.xz
 cd "curl-$V"
 ./configure --prefix="$D" --disable-shared --enable-static --disable-dependency-tracking \
   --disable-ldap --disable-ldaps --disable-ftp --disable-file --disable-dict --disable-telnet --disable-tftp \
-  --disable-pop3 --disable-imap --disable-smtp --disable-gopher --disable-mqtt --disable-rtsp --disable-smb \
+  --disable-pop3 --disable-imap --disable-smtp --disable-gopher --disable-mqtt --disable-rtsp \
   --disable-manual --disable-docs --without-libpsl --without-libidn2 --without-nghttp2 --without-brotli --without-zstd \
-  --without-zlib --without-libssh2 --without-librtmp "$@" > configure.log || { tail -40 configure.log; exit 1; }
+  --without-zlib --without-libssh2 "$@" > configure.log || { tail -40 configure.log; exit 1; }
 make -j"$(nproc)" -C lib > /dev/null
 make -C lib install > /dev/null
 make -C include install > /dev/null
