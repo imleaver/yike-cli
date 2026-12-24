@@ -57,3 +57,7 @@ yike upload a.jpg b.mp4 --album "Trip"
 - iPhone Live Photos (`.livp`) download as a `.zip` holding the still image and the video.
 - Uploads take their dates from EXIF or, without it, the file's modification time.
 - `third_party/nlohmann/json.hpp` is nlohmann/json 3.12.0 (MIT).
+
+## License
+
+MIT, see [LICENSE](LICENSE). The bundled nlohmann/json has its own MIT license in `third_party/nlohmann/LICENSE.MIT`.
